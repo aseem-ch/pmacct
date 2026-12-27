@@ -41,6 +41,7 @@ extern void bmp_link_misc_structs(struct bgp_misc_structs *);
 extern struct bgp_peer *bmp_sync_loc_rem_peers(struct bgp_peer *, struct bgp_peer *, int);
 extern int bmp_peer_init(struct bmp_peer *, int);
 extern void bmp_peer_close(struct bmp_peer *, int);
+extern ssize_t bmp_peer_recv(struct bmp_peer *, void *, size_t);
 
 extern char *bmp_term_reason_print(u_int16_t);
 

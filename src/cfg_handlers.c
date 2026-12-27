@@ -4632,6 +4632,34 @@ int cfg_key_bmp_daemon_port(char *filename, char *name, char *value_ptr)
   return changes;
 }
 
+int cfg_key_bmp_daemon_tls_port(char *filename, char *name, char *value_ptr)
+{
+  struct plugins_list_entry *list = plugins_list;
+  int value, changes = 0;
+
+  value = atoi(value_ptr);
+  if ((value <= 0) || (value > 65535)) {
+    Log(LOG_ERR, "WARN: [%s] 'bmp_daemon_tls_port' has to be in the range 1-65535.\n", filename);
+    return ERR;
+  }
+
+  for (; list; list = list->next, changes++) list->cfg.bmp_daemon_tls_port = value;
+  if (name) Log(LOG_WARNING, "WARN: [%s] plugin name not supported for key 'bmp_daemon_tls_port'. Globalized.\n", filename);
+
+  return changes;
+}
+
+int cfg_key_bmp_daemon_tls_path(char *filename, char *name, char *value_ptr)
+{
+  struct plugins_list_entry *list = plugins_list;
+  int changes = 0;
+
+  for (; list; list = list->next, changes++) list->cfg.bmp_daemon_tls_path = value_ptr;
+  if (name) Log(LOG_WARNING, "WARN: [%s] plugin name not supported for key 'bmp_daemon_tls_path'. Globalized.\n", filename);
+
+  return changes;
+}
+
 int cfg_key_bmp_daemon_rp_ebpf_prog(char *filename, char *name, char *value_ptr)
 {
   struct plugins_list_entry *list = plugins_list;

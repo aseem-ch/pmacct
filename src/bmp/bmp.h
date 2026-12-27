@@ -198,6 +198,7 @@ struct bmp_peer {
   cdada_map_t *bgp_peers_by_addr_v4;  /* peer IP -> struct bgp_peer * (flow-to-peer lookups) */
   cdada_map_t *bgp_peers_by_addr_v6;
   struct log_notification missing_peer_up;
+  void *tls;                          /* TLS session, NULL if plain TCP */
 };
 
 #define BMP_STATS_TYPE0		0  /* (32-bit Counter) Number of prefixes rejected by inbound policy */
@@ -394,6 +395,7 @@ static const char __attribute__((unused)) *bmp_rib_types[] = {
 #include "bmp_util.h"
 #include "bmp_lookup.h"
 #include "bmp_tlv.h"
+#include "bmp_tls.h"
 
 /* prototypes */
 extern void bmp_daemon_wrapper(void);

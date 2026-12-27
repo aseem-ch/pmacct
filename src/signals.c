@@ -24,6 +24,7 @@
 #include "pmacct-data.h"
 #include "plugin_hooks.h"
 #include "bgp/bgp.h"
+#include "bmp/bmp.h"
 
 /* extern */
 extern struct plugins_list_entry *plugin_list;
@@ -125,6 +126,10 @@ void PM_sigint_handler(int signum)
 	bgp_peer_close(&peers[idx], FUNC_TYPE_BGP, TRUE, TRUE, BGP_NOTIFY_CEASE, BGP_NOTIFY_CEASE_ADMIN_SHUTDOWN, shutdown_msg);
     }
   }
+
+  /* GnuTLS is not re-entrant: only for signals that skinny_bmp_daemon() keeps
+     blocked while working on TLS sessions, ie. not for SIGINT in foreground */
+  if (config.acct_type == ACCT_PMBMP && !config.is_forked && (signum == SIGTERM || config.daemon)) bmp_tls_shutdown();
 
   if (config.syslog) closelog();
 

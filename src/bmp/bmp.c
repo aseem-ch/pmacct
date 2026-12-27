@@ -84,12 +84,16 @@ int skinny_bmp_daemon(void)
   sigset_t signal_set;
 
   /* select() stuff */
-  fd_set read_descs, bkp_read_descs;
+  fd_set read_descs, bkp_read_descs, write_descs;
   int fd, select_fd, bkp_select_fd, recalc_fds, select_num;
 
   /* logdump time management */
   time_t dump_refresh_deadline = {0};
   struct timeval dump_refresh_timeout, *drt_ptr;
+
+  /* BMP over TLS stuff */
+  struct timeval tls_timeout;
+  void *tls = NULL;
 
   /* pcap_savefile stuff */
   struct packet_ptrs recv_pptrs;
@@ -357,12 +361,15 @@ int skinny_bmp_daemon(void)
     }
 #endif
 
+    if (config.bmp_daemon_tls_port) bmp_tls_init(&server, slen);
+
     /* Preparing ACL, if any */
     if (config.bmp_daemon_allow_file) load_allow_file(config.bmp_daemon_allow_file, &allow);
   }
   else {
     open_pcap_savefile(&device, config.pcap_savefile);
     pm_pcap_add_filter(&device);
+    config.bmp_daemon_tls_port = 0;
     config.bmp_sock = pcap_get_selectable_fd(device.dev_desc);
 
     enable_ip_fragment_handler();
@@ -680,8 +687,12 @@ int skinny_bmp_daemon(void)
     }
     else drt_ptr = NULL;
 
-    select_num = select(select_fd, &read_descs, NULL, NULL, drt_ptr);
+    if (config.bmp_daemon_tls_port) select_fd = bmp_tls_pre_select(&read_descs, &write_descs, select_fd, &tls_timeout, &drt_ptr);
+
+    select_num = select(select_fd, &read_descs, (config.bmp_daemon_tls_port ? &write_descs : NULL), NULL, drt_ptr);
     if (select_num < 0) goto select_again;
+
+    if (config.bmp_daemon_tls_port) select_num += bmp_tls_buffered(&read_descs);
 
     if (reload_map_bmp_thread) {
       if (config.bmp_daemon_allow_file) load_allow_file(config.bmp_daemon_allow_file, &allow);
@@ -807,11 +818,14 @@ int skinny_bmp_daemon(void)
       }
     }
 
+    /* A TLS connection gets in as a new one only once its handshake is completed */
+    if (config.bmp_daemon_tls_port) tls = bmp_tls_handshake(&read_descs, &write_descs, &allow, &client, &fd);
+
     /* New connection is coming in */
-    if (FD_ISSET(config.bmp_sock, &read_descs)) {
+    if (tls || FD_ISSET(config.bmp_sock, &read_descs)) {
       int peers_check_idx, peers_num;
 
-      if (!config.pcap_savefile) {
+      if (!config.pcap_savefile && !tls) {
         fd = accept(config.bmp_sock, (struct sockaddr *) &client, &clen);
         if (fd == ERR) goto read_data;
       }
@@ -819,7 +833,7 @@ int skinny_bmp_daemon(void)
       ipv4_mapped_to_ipv4(&client);
 
       /* If an ACL is defined, here we check against and enforce it */
-      if (allow.num) allowed = check_allow(&allow, (struct sockaddr *)&client);
+      if (allow.num && !tls) allowed = check_allow(&allow, (struct sockaddr *)&client);
       else allowed = TRUE;
 
       if (!allowed) {
@@ -868,6 +882,7 @@ int skinny_bmp_daemon(void)
               log_notification_set(&log_notifications.bmp_peers_throttling, now, FALSE);
             }
 
+            bmp_tls_bye(&tls);
             close(fd);
             goto read_data;
           }
@@ -882,17 +897,20 @@ int skinny_bmp_daemon(void)
 	      config.name, bmp_misc_db->log_str, config.bmp_daemon_max_peers);
 	}
 
+        bmp_tls_bye(&tls);
         close(fd);
         goto read_data;
       }
 
+      bmpp->tls = tls;
+      if (tls) peer->parsed_proxy_header = TRUE;
       peer->fd = fd;
       FD_SET(peer->fd, &bkp_read_descs);
       sa_to_addr((struct sockaddr *) &client, &peer->addr, &peer->tcp_port);
       addr_to_str(peer->addr_str, &peer->addr);
       memcpy(&peer->id, &peer->addr, sizeof(struct host_addr)); /* XXX: some inet_ntoa()'s could be around against peer->id */
 
-      if (!config.bmp_daemon_parse_proxy_header) {
+      if (!config.bmp_daemon_parse_proxy_header || tls) {
 	if (config.bmp_daemon_tag_map) {
 	  bgp_tag_init_find(peer, (struct sockaddr *) &bmp_logdump_tag_peer, NULL, &bmp_logdump_tag, TRUE);
 	  bgp_tag_find((struct id_table *)bmp_logdump_tag.tag_table, &bmp_logdump_tag, &bmp_logdump_tag.tag, NULL);
@@ -970,7 +988,7 @@ int skinny_bmp_daemon(void)
 
     if (!config.pcap_savefile) {
       if (!peer->buf.exp_len) {
-	ret = recv(peer->fd, &peer->buf.base[peer->buf.cur_len], (BMP_CMN_HDRLEN - peer->buf.cur_len), 0);
+	ret = bmp_peer_recv(bmpp, &peer->buf.base[peer->buf.cur_len], (BMP_CMN_HDRLEN - peer->buf.cur_len));
 
 	if (ret > 0) {
 	  peer->buf.cur_len += ret;
@@ -1008,11 +1026,11 @@ int skinny_bmp_daemon(void)
 	int sink_mode = FALSE;
 
         if (peer->buf.exp_len <= peer->buf.tot_len) { 
-	  ret = recv(peer->fd, &peer->buf.base[peer->buf.cur_len], (peer->buf.exp_len - peer->buf.cur_len), 0);
+	  ret = bmp_peer_recv(bmpp, &peer->buf.base[peer->buf.cur_len], (peer->buf.exp_len - peer->buf.cur_len));
 	}
 	/* sink mode */
 	else {
-	  ret = recv(peer->fd, peer->buf.base, MIN(peer->buf.tot_len, (peer->buf.exp_len - peer->buf.cur_len)), 0);
+	  ret = bmp_peer_recv(bmpp, peer->buf.base, MIN(peer->buf.tot_len, (peer->buf.exp_len - peer->buf.cur_len)));
 	  sink_mode = TRUE;
 
 	  Log(LOG_WARNING, "WARN ( %s/%s ): [%s] long BMP message received: len=%u buf=%u. Sinking.\n",
@@ -1047,6 +1065,8 @@ int skinny_bmp_daemon(void)
 	  goto select_again;
 	}
       }
+
+      if (ret == BMP_TLS_AGAIN) goto select_again;
 
       if (ret <= 0) {
         Log(LOG_INFO, "INFO ( %s/%s ): [%s] BMP connection reset by peer (%d).\n", config.name, bmp_misc_db->log_str, peer->addr_str, errno);

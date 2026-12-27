@@ -449,6 +449,8 @@ struct configuration {
   char *bmp_daemon_interface;
   int bmp_daemon_ipv6_only;
   int bmp_daemon_port;
+  int bmp_daemon_tls_port;
+  char *bmp_daemon_tls_path;
   char *bmp_daemon_rp_ebpf_prog;
   char *bmp_daemon_tag_map;
   int bmp_daemon_set_pd;
