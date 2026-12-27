@@ -963,7 +963,7 @@ void bmp_process_msg_stats(char **bmp_packet, u_int32_t *len, struct bmp_peer *b
   u_int16_t cnt_type, cnt_len;
   afi_t afi;
   safi_t safi;
-  int ret;
+  int ret, is_malformed;
 
   /* unknown stats TLVs */
   char *cnt_value;
@@ -1029,6 +1029,7 @@ void bmp_process_msg_stats(char **bmp_packet, u_int32_t *len, struct bmp_peer *b
     bmp_stats_cnt_hdr_get_type(bsch, &cnt_type);
     bmp_stats_cnt_hdr_get_len(bsch, &cnt_len);
     cnt_data32 = 0, cnt_data64 = 0, afi = 0, safi = 0;
+    is_malformed = FALSE;
 
     switch (cnt_type) {
     case BMP_STATS_TYPE0:
@@ -1085,6 +1086,22 @@ void bmp_process_msg_stats(char **bmp_packet, u_int32_t *len, struct bmp_peer *b
     case BMP_STATS_TYPE17:
       if (cnt_len == 11) bmp_stats_cnt_get_afi_safi_data64(bmp_packet, len, &afi, &safi, &cnt_data64);
       break;
+    case BMP_STATS_UPDATE_IN:
+    case BMP_STATS_UPDATE_OUT:
+    case BMP_STATS_TOTAL_IN:
+    case BMP_STATS_TOTAL_OUT:
+      if (cnt_len == 8 && (*len) >= cnt_len) bmp_stats_cnt_get_data64(bmp_packet, len, &cnt_data64);
+      else is_malformed = TRUE;
+      break;
+    case BMP_STATS_KEEPALIVE_IN:
+    case BMP_STATS_KEEPALIVE_OUT:
+    case BMP_STATS_NOTIFICATION_IN:
+    case BMP_STATS_NOTIFICATION_OUT:
+    case BMP_STATS_ROUTE_REFRESH_IN:
+    case BMP_STATS_ROUTE_REFRESH_OUT:
+      if (cnt_len == 4 && (*len) >= cnt_len) bmp_stats_cnt_get_data32(bmp_packet, len, &cnt_data32);
+      else is_malformed = TRUE;
+      break;
     default:
       if (!(cnt_value = bmp_get_and_check_length(bmp_packet, len, cnt_len))) {
         Log(LOG_INFO, "INFO ( %s/%s ): [%s] [stats] packet discarded: failed bmp_get_and_check_length() BMP TLV info\n",
@@ -1100,6 +1117,16 @@ void bmp_process_msg_stats(char **bmp_packet, u_int32_t *len, struct bmp_peer *b
       }
 
       break;
+    }
+
+    /* a zero is a valid value: skip the counter rather than reporting it as such */
+    if (is_malformed) {
+      Log(LOG_INFO, "INFO ( %s/%s ): [%s] [stats] counter discarded: malformed BMP stats cnt #%u type=%u len=%u\n",
+          config.name, bms->log_str, peer->addr_str, index, cnt_type, cnt_len);
+      bmp_tlv_list_destroy_v2(tlvs);
+
+      if (!bmp_get_and_check_length(bmp_packet, len, cnt_len)) return;
+      continue;
     }
 
     if (cnt_data32 && !cnt_data64) cnt_data64 = cnt_data32;
