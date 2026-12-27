@@ -225,6 +225,25 @@ Title | Description
 }
 ~~~~
 
+BGP message counters (draft-choudhary-grow-bmp-bgp-msg-stats-00) are reported via the same fields. Their code points are
+provisional, ie. not assigned by IANA, and are defined in src/bmp/bmp.h:
+
+`counter_type` | `counter_type_str` | Length (bytes)
+:----- | :----------- | :-----------
+44 | Number of BGP UPDATE messages received | 8
+45 | Number of BGP UPDATE messages sent | 8
+46 | Number of BGP KEEPALIVE messages received | 4
+47 | Number of BGP KEEPALIVE messages sent | 4
+48 | Number of BGP NOTIFICATION messages received | 4
+49 | Number of BGP NOTIFICATION messages sent | 4
+50 | Number of BGP ROUTE-REFRESH messages received | 4
+51 | Number of BGP ROUTE-REFRESH messages sent | 4
+52 | Total number of BGP messages received | 8
+53 | Total number of BGP messages sent | 8
+
+A counter that is omitted by the router, or that has an unexpected length, is not reported; a `counter_value` of zero is
+only reported if received as such.
+
 ### BMP message type 2, peer down
 Title | Description
 :----- | :-----------

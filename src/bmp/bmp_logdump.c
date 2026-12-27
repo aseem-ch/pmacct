@@ -432,7 +432,7 @@ int bmp_log_msg_stats(struct bgp_peer *peer, struct bmp_data *bdata, struct cdad
     }
     json_object_set_new_nocheck(obj, "counter_type", json_integer((json_int_t)blstats->cnt_type));
 
-    if (blstats->cnt_type <= BMP_STATS_MAX) {
+    if (blstats->cnt_type <= BMP_STATS_MAX && bmp_stats_cnt_types[blstats->cnt_type]) {
       json_object_set_new_nocheck(obj, "counter_type_str", json_string(bmp_stats_cnt_types[blstats->cnt_type]));
     }
     else {
@@ -580,7 +580,7 @@ int bmp_log_msg_stats(struct bgp_peer *peer, struct bmp_data *bdata, struct cdad
     pm_avro_check(avro_value_get_by_name(obj, "counter_type", &p_avro_field, NULL));
     pm_avro_check(avro_value_set_int(&p_avro_field, blstats->cnt_type));
 
-    if (blstats->cnt_type <= BMP_STATS_MAX) {
+    if (blstats->cnt_type <= BMP_STATS_MAX && bmp_stats_cnt_types[blstats->cnt_type]) {
       pm_avro_check(avro_value_get_by_name(obj, "counter_type_str", &p_avro_field, NULL));
       pm_avro_check(avro_value_set_string(&p_avro_field, bmp_stats_cnt_types[blstats->cnt_type]));
     }

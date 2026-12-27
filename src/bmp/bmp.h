@@ -218,7 +218,20 @@ struct bmp_peer {
 #define BMP_STATS_TYPE15	15 /* (64-bit Gauge) Number of routes in Adj-RIBs-Out Post-Policy */
 #define BMP_STATS_TYPE16	16 /* (64-bit Gauge) Number of routes in per-AFI/SAFI Abj-RIB-Out */
 #define BMP_STATS_TYPE17	17 /* (64-bit Gauge) Number of routes in per-AFI/SAFI Abj-RIB-Out */
-#define BMP_STATS_MAX		17 /* set to the highest BMP_STATS_* value */
+
+/* provisional code points, not assigned by IANA: draft-choudhary-grow-bmp-bgp-msg-stats-00 */
+#define BMP_STATS_UPDATE_IN		44 /* (64-bit Counter) Number of BGP UPDATE messages received */
+#define BMP_STATS_UPDATE_OUT		45 /* (64-bit Counter) Number of BGP UPDATE messages sent */
+#define BMP_STATS_KEEPALIVE_IN		46 /* (32-bit Counter) Number of BGP KEEPALIVE messages received */
+#define BMP_STATS_KEEPALIVE_OUT		47 /* (32-bit Counter) Number of BGP KEEPALIVE messages sent */
+#define BMP_STATS_NOTIFICATION_IN	48 /* (32-bit Counter) Number of BGP NOTIFICATION messages received */
+#define BMP_STATS_NOTIFICATION_OUT	49 /* (32-bit Counter) Number of BGP NOTIFICATION messages sent */
+#define BMP_STATS_ROUTE_REFRESH_IN	50 /* (32-bit Counter) Number of BGP ROUTE-REFRESH messages received */
+#define BMP_STATS_ROUTE_REFRESH_OUT	51 /* (32-bit Counter) Number of BGP ROUTE-REFRESH messages sent */
+#define BMP_STATS_TOTAL_IN		52 /* (64-bit Counter) Total number of BGP messages received */
+#define BMP_STATS_TOTAL_OUT		53 /* (64-bit Counter) Total number of BGP messages sent */
+
+#define BMP_STATS_MAX		BMP_STATS_TOTAL_OUT /* set to the highest BMP_STATS_* value */
 
 /* dummy */
 static const struct bmp_tlv_def __attribute__((unused)) bmp_stats_info_types[] = {
@@ -227,7 +240,7 @@ static const struct bmp_tlv_def __attribute__((unused)) bmp_stats_info_types[] =
 
 #define BMP_STATS_INFO_MAX	-1
 
-static const char __attribute__((unused)) *bmp_stats_cnt_types[] = {
+static const char __attribute__((unused)) *bmp_stats_cnt_types[BMP_STATS_MAX + 1] = {
   "Number of prefixes rejected by inbound policy",
   "Number of (known) duplicate prefix advertisements",
   "Number of (known) duplicate withdraws",
@@ -245,7 +258,18 @@ static const char __attribute__((unused)) *bmp_stats_cnt_types[] = {
   "Number of routes in Adj-RIBs-Out Pre-Policy",
   "Number of routes in Adj-RIBs-Out Post-Policy",
   "Number of routes in per-AFI/SAFI Abj-RIB-Out Pre-Policy",
-  "Number of routes in per-AFI/SAFI Abj-RIB-Out Post-Policy"
+  "Number of routes in per-AFI/SAFI Abj-RIB-Out Post-Policy",
+  /* any gap in between is left NULL, ie. unknown */
+  [BMP_STATS_UPDATE_IN] = "Number of BGP UPDATE messages received",
+  [BMP_STATS_UPDATE_OUT] = "Number of BGP UPDATE messages sent",
+  [BMP_STATS_KEEPALIVE_IN] = "Number of BGP KEEPALIVE messages received",
+  [BMP_STATS_KEEPALIVE_OUT] = "Number of BGP KEEPALIVE messages sent",
+  [BMP_STATS_NOTIFICATION_IN] = "Number of BGP NOTIFICATION messages received",
+  [BMP_STATS_NOTIFICATION_OUT] = "Number of BGP NOTIFICATION messages sent",
+  [BMP_STATS_ROUTE_REFRESH_IN] = "Number of BGP ROUTE-REFRESH messages received",
+  [BMP_STATS_ROUTE_REFRESH_OUT] = "Number of BGP ROUTE-REFRESH messages sent",
+  [BMP_STATS_TOTAL_IN] = "Total number of BGP messages received",
+  [BMP_STATS_TOTAL_OUT] = "Total number of BGP messages sent"
 };
 
 struct bmp_stats_cnt_hdr {
