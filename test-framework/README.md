@@ -145,6 +145,7 @@ Local folders **results/\<test case\>/\<container name>** are mounted on traffic
 - 208: BMP-mem-leak-test
 - 209: BMP-add_path-mpls_vpn
 - 210: BMP-merge_capabilities
+- 211: BMP-bgp_msg_stats
 ```
 
 ### 3XX - BGP
