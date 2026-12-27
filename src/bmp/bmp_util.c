@@ -554,7 +554,15 @@ void bmp_peer_close(struct bmp_peer *bmpp, int type)
     bmp_dump_close_peer(peer);
   }
 
+  bmp_tls_bye(&bmpp->tls);
   bgp_peer_close(peer, type, FALSE, FALSE, FALSE, FALSE, NULL);
+}
+
+ssize_t bmp_peer_recv(struct bmp_peer *bmpp, void *buf, size_t len)
+{
+  if (bmpp->tls) return bmp_tls_recv(bmpp, buf, len);
+
+  return recv(bmpp->self.fd, buf, len, 0);
 }
 
 void bgp_msg_data_set_data_bmp(struct bmp_chars *bmed_bmp, struct bmp_data *bdata)

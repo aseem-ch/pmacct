@@ -574,6 +574,8 @@ static const struct _dictionary_line dictionary[] = {
   {"bmp_daemon_interface", cfg_key_bmp_daemon_interface},
   {"bmp_daemon_ipv6_only", cfg_key_bmp_daemon_ipv6_only},
   {"bmp_daemon_port", cfg_key_bmp_daemon_port},
+  {"bmp_daemon_tls_port", cfg_key_bmp_daemon_tls_port},
+  {"bmp_daemon_tls_path", cfg_key_bmp_daemon_tls_path},
   {"bmp_daemon_ha", cfg_key_bgp_bmp_daemon_ha},
   {"bmp_daemon_ha_cluster_name", cfg_key_bgp_bmp_daemon_ha_cluster_name},
   {"bmp_daemon_ha_cluster_id", cfg_key_bgp_bmp_daemon_ha_cluster_id},

@@ -2716,6 +2716,30 @@ DESC:		Makes the BGP/BMP daemon listen to a port different from the standard por
 		supporting it 'sysctl net.core.allow_reuseport=1'.
 DEFAULT:	bgp_daemon_port: 179; bmp_daemon_port: 1790
 
+KEY:		bmp_daemon_tls_port [GLOBAL]
+DESC:		Defines the TCP port where to bind the BMP daemon for receiving BMP over TLS (BMPS), as
+		per draft-hmntsharma-grow-bmp-over-tls. Needs pmacct to be configured for compiling with
+		the --enable-gnutls knob. There is no standard port for BMPS and it must be different from
+		bmp_daemon_port: plain BMP does continue to be served on the latter, which should hence be
+		firewalled if not in use. All other bmp_daemon_* directives, ie. bmp_daemon_max_peers and
+		bmp_daemon_allow_file, apply to both. TLS 1.3 and 1.2 are supported. Authentication is
+		mutual: routers must present a certificate that is currently valid, was issued by one of
+		the CAs in bmp_daemon_tls_path and, if having an Extended Key Usage, includes client
+		authentication; any such certificate is accepted, ie. its subject is logged but not
+		matched against the IP address of the router. Handshakes not completed in 10 seconds are
+		dropped. If bmp_daemon_parse_proxy_header is set to true, the Proxy Protocol header is
+		expected ahead of the TLS handshake.
+DEFAULT:	none
+
+KEY:		bmp_daemon_tls_path [GLOBAL]
+DESC:		Full path to a directory containing the files needed by bmp_daemon_tls_port, in PEM format
+		and named as for dtls_path: key.pem (private key of the collector), cert.pem (certificate
+		of the collector, followed by any intermediate CA) and ca-certificates.crt (CAs issuing
+		the certificates of the routers). Unlike with dtls_path, ca-certificates.crt should not be
+		a copy of the system-wide CA bundle: that would let in any holder of a publicly issued
+		certificate. Files are read at startup only: a restart is needed after renewing these.
+DEFAULT:	none
+
 KEY:		[ bgp_daemon_ha | bmp_daemon_ha ] [GLOBAL]
 VALUES:		[ true | false ]
 DESC:           Enables the High Availability feature for the BGP/BMP daemon. The HA feature is a mechanism
